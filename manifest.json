@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Volume",
+  "version": "1.0",
+  "description": "Set the volume of each tab separately, from 0% to 500%.",
+  "permissions": ["tabCapture", "offscreen", "storage", "tabs"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Tab Volume"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
