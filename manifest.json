@@ -1,12 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "Tab Volume",
-  "version": "1.0",
-  "description": "Set the volume of each tab separately, from 0% to 500%.",
-  "permissions": ["tabCapture", "offscreen", "storage", "tabs"],
+  "name": "TabFader: Per-Tab Volume Control",
+  "short_name": "TabFader",
+  "version": "1.0.0",
+  "description": "Set the volume of each tab separately, from 0% to 500%. Mute, boost quiet tabs, or type an exact level.",
+  "permissions": ["tabCapture", "offscreen", "storage", "activeTab"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Tab Volume"
+    "default_title": "TabFader",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "background": {
     "service_worker": "background.js"

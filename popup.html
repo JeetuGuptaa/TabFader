@@ -3,30 +3,139 @@
 <head>
   <meta charset="utf-8">
   <style>
-    body { width: 260px; font-family: system-ui, sans-serif; padding: 12px; margin: 0; }
-    #title { font-size: 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
-    #label { font-size: 28px; font-weight: 600; text-align: center; margin: 4px 0; }
-    input[type=range] { width: 100%; }
-    .presets { display: flex; gap: 6px; margin-top: 10px; }
-    .presets button { flex: 1; padding: 6px 0; border: 1px solid #ccc; background: #f5f5f5; border-radius: 4px; cursor: pointer; }
-    .presets button:hover { background: #e8e8e8; }
-    #reset { width: 100%; margin-top: 8px; padding: 6px; border: none; background: #ddd; border-radius: 4px; cursor: pointer; }
-    #error { color: #c00; font-size: 12px; margin-top: 8px; }
+    :root {
+      --bg: #0f1115; --card: #171a21; --line: #262b36; --text: #e8eaf0; --muted-text: #8a90a0;
+      --accent: #4f8cff; --accent-soft: rgba(79,140,255,.15);
+    }
+    body.boost { --accent: #ffb020; --accent-soft: rgba(255,176,32,.15); }
+    body.muted { --accent: #6b7280; --accent-soft: rgba(107,114,128,.15); }
+
+    * { box-sizing: border-box; }
+    body { width: 300px; margin: 0; padding: 14px; background: var(--bg); color: var(--text);
+           font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px; user-select: none; }
+
+    .tab { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .tab img { width: 16px; height: 16px; border-radius: 3px; flex: none; }
+    .tab .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted-text); }
+    .tab .audio { font-size: 10px; padding: 2px 6px; border-radius: 10px; background: var(--line); color: var(--muted-text); flex: none; }
+    .tab .audio.on { background: rgba(52,199,89,.15); color: #34c759; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+
+    .display { display: flex; align-items: baseline; justify-content: center; gap: 2px; margin-bottom: 4px; }
+    #num { width: 110px; background: transparent; border: none; outline: none; color: var(--text);
+           font-size: 44px; font-weight: 600; text-align: right; padding: 0; caret-color: var(--accent); }
+    #num:focus { color: var(--accent); }
+    #num::selection { background: var(--accent-soft); }
+    .unit { font-size: 20px; color: var(--muted-text); }
+    body.muted #num { text-decoration: line-through; color: var(--muted-text); }
+
+    .badge { text-align: center; height: 16px; font-size: 11px; font-weight: 600; letter-spacing: .5px;
+             color: var(--accent); text-transform: uppercase; margin-bottom: 10px; }
+
+    .slider-wrap { position: relative; padding-bottom: 14px; }
+    input[type=range] { -webkit-appearance: none; width: 100%; height: 6px; border-radius: 3px; margin: 8px 0; outline: none;
+      background: linear-gradient(to right, var(--accent) var(--pct, 20%), var(--line) var(--pct, 20%)); cursor: pointer; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+    .tick { position: absolute; left: 20%; top: 22px; transform: translateX(-50%); font-size: 9px; color: var(--muted-text); }
+    .tick::before { content: ""; display: block; width: 1px; height: 5px; background: var(--muted-text); margin: 0 auto 2px; }
+
+    .controls { display: flex; gap: 8px; margin-top: 6px; }
+    .controls button { flex: 1; height: 38px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg);
+      color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .controls button:hover { border-color: var(--accent); }
+    #mute { flex: 1.6; font-size: 13px; }
+    #mute svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    body.muted #mute { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    #mute .on, body.muted #mute .off { display: none; }
+    body.muted #mute .on { display: block; }
+
+    .presets { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 12px; }
+    .presets button { height: 28px; border-radius: 7px; border: 1px solid var(--line); background: transparent;
+      color: var(--muted-text); font-size: 11px; cursor: pointer; }
+    .presets button:hover { color: var(--text); border-color: var(--accent); }
+    .presets button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    /* Footer: reset + tooltip on the left, status on the right */
+    .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; min-height: 20px; }
+    .reset-wrap { position: relative; display: flex; align-items: center; gap: 6px; }
+    #reset { background: none; border: none; color: var(--muted-text); font-size: 12px; cursor: pointer; padding: 0; }
+    #reset:hover { color: var(--text); text-decoration: underline; }
+    .help { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); background: none;
+      color: var(--muted-text); font-size: 10px; font-weight: 600; line-height: 1; padding: 0; cursor: default;
+      display: flex; align-items: center; justify-content: center; }
+    .help:hover, .help:focus { border-color: var(--accent); color: var(--accent); outline: none; }
+    .tip { position: absolute; left: 0; bottom: calc(100% + 8px); width: 230px; background: #22262f; border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.45; color: var(--text);
+      opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 10; }
+    .tip::after { content: ""; position: absolute; left: 72px; top: 100%; border: 6px solid transparent; border-top-color: #22262f; }
+    .help:hover + .tip, .help:focus + .tip { opacity: 1; }
+    #status { font-size: 11px; color: var(--muted-text); text-align: right; }
+    #status.error { color: #ff5c5c; }
+
+    /* Shortcuts: tidy 2x2 grid */
+    .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 12px; padding-top: 10px;
+      border-top: 1px solid var(--line); font-size: 11px; color: var(--muted-text); }
+    .shortcuts div { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .keys { display: inline-flex; gap: 2px; }
+    kbd { display: inline-block; min-width: 18px; padding: 2px 5px; border-radius: 4px; background: var(--line);
+      color: var(--text); font-family: inherit; font-size: 10px; text-align: center; line-height: 1; }
   </style>
 </head>
 <body>
-  <div id="title">Current tab</div>
-  <div id="label">100%</div>
-  <input id="slider" type="range" min="0" max="500" step="1" value="100">
-  <div class="presets">
-    <button data-v="0">0</button>
-    <button data-v="50">50</button>
-    <button data-v="100">100</button>
-    <button data-v="200">200</button>
-    <button data-v="500">500</button>
+  <div class="tab">
+    <img id="favicon" alt="">
+    <span id="title" class="title">Current tab</span>
+    <span id="audio" class="audio">Silent</span>
   </div>
-  <button id="reset">Reset (release tab)</button>
-  <div id="error"></div>
+
+  <div class="card">
+    <div class="display">
+      <input id="num" type="text" inputmode="numeric" maxlength="3" value="100" autocomplete="off" spellcheck="false" aria-label="Volume percent">
+      <span class="unit">%</span>
+    </div>
+    <div id="badge" class="badge"></div>
+
+    <div class="slider-wrap">
+      <input id="slider" type="range" min="0" max="500" step="1" value="100" aria-label="Volume slider">
+      <div class="tick">100</div>
+    </div>
+
+    <div class="controls">
+      <button id="down" title="−10 (↓)">−</button>
+      <button id="mute" title="Mute (M)">
+        <svg class="off" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        <svg class="on" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+        <span id="muteLabel">Mute</span>
+      </button>
+      <button id="up" title="+10 (↑)">+</button>
+    </div>
+
+    <div class="presets">
+      <button data-v="25">25</button><button data-v="50">50</button><button data-v="100">100</button>
+      <button data-v="150">150</button><button data-v="200">200</button><button data-v="300">300</button><button data-v="500">500</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="reset-wrap">
+      <button id="reset">Reset tab</button>
+      <button class="help" aria-label="What does Reset do?">?</button>
+      <div class="tip" role="tooltip">
+        Sets this tab back to 100% and stops controlling it. Chrome hands the audio back to the tab and removes the "tab is being captured" indicator.
+      </div>
+    </div>
+    <span id="status"></span>
+  </div>
+
+  <div class="shortcuts">
+    <div><span class="keys"><kbd>↑</kbd><kbd>↓</kbd></span> ±10</div>
+    <div><span class="keys"><kbd>Shift</kbd><kbd>↑</kbd><kbd>↓</kbd></span> ±1</div>
+    <div><span class="keys"><kbd>M</kbd></span> Mute / unmute</div>
+    <div><span class="keys"><kbd>0</kbd>–<kbd>9</kbd></span> Type a value</div>
+  </div>
+
   <script src="popup.js"></script>
 </body>
 </html>

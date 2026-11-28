@@ -1,7 +1,6 @@
-// Volumes are kept in session storage so they survive service worker restarts.
-async function getVolumes() {
-  const { volumes } = await chrome.storage.session.get('volumes');
-  return volumes || {};
+async function getStates() {
+  const { states } = await chrome.storage.session.get('states');
+  return states || {};
 }
 
 async function ensureOffscreen() {
@@ -13,44 +12,42 @@ async function ensureOffscreen() {
   });
 }
 
-async function setVolume(tabId, volume) {
+async function setState(tabId, volume, muted) {
   await ensureOffscreen();
-  const volumes = await getVolumes();
-  const isNew = !(tabId in volumes);
+  const states = await getStates();
+  const isNew = !(tabId in states);
 
   let streamId;
-  if (isNew) {
-    // Only works on tabs where the user has opened the popup (counts as invoking the extension).
-    streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
-  }
+  if (isNew) streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
 
   const res = await chrome.runtime.sendMessage({
-    target: 'offscreen', type: 'offscreen-set-volume', tabId, volume, streamId
+    target: 'offscreen', type: 'offscreen-set-volume',
+    tabId, volume: muted ? 0 : volume, streamId
   });
   if (res?.error) throw new Error(res.error);
 
-  volumes[tabId] = volume;
-  await chrome.storage.session.set({ volumes });
+  states[tabId] = { volume, muted };
+  await chrome.storage.session.set({ states });
 }
 
 async function release(tabId) {
-  const volumes = await getVolumes();
-  delete volumes[tabId];
-  await chrome.storage.session.set({ volumes });
+  const states = await getStates();
+  delete states[tabId];
+  await chrome.storage.session.set({ states });
   if (await chrome.offscreen.hasDocument()) {
     chrome.runtime.sendMessage({ target: 'offscreen', type: 'offscreen-release', tabId }).catch(() => {});
   }
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.target === 'offscreen') return; // not for us
+  if (msg.target === 'offscreen') return;
 
-  if (msg.type === 'get-volume') {
-    getVolumes().then(v => sendResponse({ volume: v[msg.tabId] ?? 100 }));
+  if (msg.type === 'get-state') {
+    getStates().then(s => sendResponse(s[msg.tabId] || { volume: 100, muted: false }));
     return true;
   }
-  if (msg.type === 'set-volume') {
-    setVolume(msg.tabId, msg.volume)
+  if (msg.type === 'set-state') {
+    setState(msg.tabId, msg.volume, msg.muted)
       .then(() => sendResponse({ ok: true }))
       .catch(e => sendResponse({ error: e.message }));
     return true;
